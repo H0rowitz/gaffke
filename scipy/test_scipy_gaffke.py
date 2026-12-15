@@ -4,6 +4,7 @@ import itertools
 import math
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -11,6 +12,7 @@ from numpy.testing import assert_allclose
 from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).parent))
+import _dirichlet_sum as ds  # noqa: E402
 from _gaffke import gaffke_test  # noqa: E402
 
 
@@ -154,3 +156,17 @@ def test_popmean_at_the_mean_of_the_reference_law():
     x = np.r_[np.ones(2), np.zeros(3)]  # lb added: weights (4, 2) on (0, 1)
     p = gaffke_test(x, 2 / 6, alternative="greater").pvalue
     assert_allclose(p, stats.beta.cdf(2 / 6, 2, 4), rtol=1e-12)
+
+
+@pytest.mark.parametrize("k, calls", [(5, 1), (100, 2)])
+def test_tail_pdf_reuses_sums_until_panels_split(k, calls):
+    # With values 0 and 1 the distribution is Beta(1, k).
+    y = 1 / k
+    with patch.object(ds, "_sums", wraps=ds._sums) as sums:
+        upper, log_tail, log_pdf, _ = ds._tail_pdf(
+            np.array([k, 1.0]), np.array([0.0, 1.0]), y
+        )
+    assert upper
+    assert_allclose(log_tail, k * math.log1p(-y), rtol=1e-12)
+    assert_allclose(log_pdf, math.log(k) + (k - 1) * math.log1p(-y), rtol=1e-12)
+    assert sums.call_count == calls

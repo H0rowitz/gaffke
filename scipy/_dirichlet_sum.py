@@ -245,10 +245,11 @@ def _tail_pdf(a, w, y, need_pdf=True, s0=None):
     # The phase theta(t) = sum a atan(t lp) has derivative sum a lp / (1 + x^2).
     # Its linear part is zero at the saddle point, but with parameters
     # of very different sizes it can turn fast away from t = 0.
-    new_edges = _split(edges, h, _sums(t, a, lp, p)[0])
-    if new_edges is not None:
-        t, wt, h = _nodes(new_edges)
     dtheta, theta, logr, s_re, s_im = _sums(t, a, lp, p)
+    new_edges = _split(edges, h, dtheta)
+    if new_edges is not None:
+        t, wt, _ = _nodes(new_edges)
+        _, theta, logr, s_re, s_im = _sums(t, a, lp, p)
     r = np.exp(-0.5 * logr)
     cs, sn = np.cos(theta), np.sin(theta)
     integral = float(wt @ (r * (c * cs + t * sn) / (c * c + t * t)))
